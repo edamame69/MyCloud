@@ -1,8 +1,6 @@
 package com.mycloud.backend.files.controller;
 
-import com.mycloud.backend.files.dto.CreateFileRequest;
-import com.mycloud.backend.files.dto.DeleteFileResponse;
-import com.mycloud.backend.files.dto.FileResponse;
+import com.mycloud.backend.files.dto.*;
 import com.mycloud.backend.files.entity.FileMetadata;
 import com.mycloud.backend.files.service.FileService;
 import jakarta.validation.Valid;
@@ -45,6 +43,43 @@ public class FileController {
         FileMetadata file = fileService.create(request.name(), request.sizeBytes(), request.contentType(), request.folderId(), jwt);
         return ResponseEntity.status(HttpStatus.CREATED).body(FileResponse.from(file));
     }
+
+    @PostMapping("/upload-request")
+    public ResponseEntity<UploadRequestResponse> requestUpload(
+            @Valid @RequestBody CreateFileRequest request, @AuthenticationPrincipal Jwt jwt) {
+        UploadRequestResponse response = fileService.requestUpload(request.name(), request.sizeBytes(), request.contentType(), request.folderId(), jwt);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    @PostMapping("/{id}/upload-started")
+    public ResponseEntity<Void> startUpload(
+            @PathVariable("id") UUID fileId, @AuthenticationPrincipal Jwt jwt) {
+        fileService.startUpload(fileId, jwt);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{id}/upload-failed")
+    public ResponseEntity<Void> failUpload(
+            @PathVariable("id") UUID fileId, @AuthenticationPrincipal Jwt jwt) {
+        fileService.failUpload(fileId, jwt);
+        return ResponseEntity.noContent().build();
+    }
+
+
+    @PostMapping("/{id}/complete")
+    public ResponseEntity<Void> completeUpload(
+            @PathVariable("id") UUID fileId, @AuthenticationPrincipal Jwt jwt) {
+        fileService.completeUpload(fileId, jwt);
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/{id}/download")
+    public ResponseEntity<DownloadRequestResponse> requestDownload(
+            @PathVariable("id") UUID fileId, @AuthenticationPrincipal Jwt jwt) {
+        String downloadUrl = fileService.requestDownload(fileId, jwt);
+        return ResponseEntity.status(HttpStatus.OK).body(new DownloadRequestResponse(downloadUrl));
+    }
+
 
     @GetMapping("/{id}")
     public ResponseEntity<FileResponse> findById(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {

@@ -4,11 +4,14 @@ import com.mycloud.backend.folders.entity.Folder;
 import com.mycloud.backend.users.entity.User;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 
 import java.time.Instant;
 import java.util.Objects;
@@ -20,6 +23,10 @@ public class FileMetadata {
 
     @Id
     private UUID id;
+
+    @Version
+    @Column(name = "lock_version", nullable = false)
+    private Long lockVersion;
 
     @Column(nullable = false)
     private String name;
@@ -34,6 +41,15 @@ public class FileMetadata {
 
     @Column(nullable = false)
     private String contentType;
+
+    @Column(unique = true)
+    private String objectKey;
+
+    @Column(length = 1024)
+    private String s3VersionId;
+
+    @Enumerated(EnumType.STRING)
+    private FileStatus status;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "folder_id")
@@ -88,5 +104,35 @@ public class FileMetadata {
 
     public User getOwner() {
         return owner;
+    }
+
+    public String getObjectKey() {
+        return objectKey;
+    }
+
+    public String getS3VersionId() {
+        return s3VersionId;
+    }
+
+    public FileStatus getStatus() {
+        return status;
+    }
+
+    public void prepareUpload(String objectKey) {
+        this.objectKey = Objects.requireNonNull(objectKey);
+        this.status = FileStatus.PENDING;
+    }
+
+    public void toUploading() {
+        this.status = FileStatus.UPLOADING;
+    }
+
+    public void markFailed() {
+        this.status = FileStatus.FAILED;
+    }
+
+    public void markReady(String versionId) {
+        this.s3VersionId = versionId;
+        this.status = FileStatus.READY;
     }
 }

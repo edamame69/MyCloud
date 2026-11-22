@@ -1,6 +1,7 @@
 package com.mycloud.backend.files.dto;
 
 import com.mycloud.backend.files.entity.FileMetadata;
+import com.mycloud.backend.files.entity.FileStatus;
 import com.mycloud.backend.folders.entity.Folder;
 
 import java.time.Instant;
@@ -17,12 +18,13 @@ public record FileResponse(
         long sizeBytes,
         String contentType,
         UUID folderId,
+        FileStatus status,
         String path
 ) {
     public static FileResponse from(FileMetadata file) {
         Folder folder = file.getFolder();
         UUID folderId = null;
-        if(folder != null) folderId = folder.getId();
+        if (folder != null) folderId = folder.getId();
         List<String> segments = new ArrayList<>();
         while (folder != null) {
             segments.add(folder.getName());
@@ -39,6 +41,7 @@ public record FileResponse(
                 file.getSizeBytes(),
                 file.getContentType(),
                 folderId,
+                file.getStatus(),
                 String.join("/", segments)
         );
     }
