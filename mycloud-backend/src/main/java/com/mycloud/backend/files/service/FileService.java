@@ -2,6 +2,7 @@ package com.mycloud.backend.files.service;
 
 import com.mycloud.backend.common.exception.ItemAccessDeniedException;
 import com.mycloud.backend.common.exception.ItemNameConflictException;
+import com.mycloud.backend.files.dto.MultipartUploadResponse;
 import com.mycloud.backend.files.dto.UploadRequestResponse;
 import com.mycloud.backend.files.entity.FileMetadata;
 import com.mycloud.backend.files.entity.FileStatus;
@@ -38,15 +39,18 @@ public class FileService {
     private final S3UploadUrlService s3UploadUrlService;
     private final S3ObjectMetadataService s3ObjectMetadataService;
     private final S3DownloadUrlService s3DownloadUrlService;
+    private final S3MultipartUploadService s3MultipartUploadService;
 
     public FileService(FileRepository fileRepository, FolderRepository folderRepository, UserService userService,
-                       S3UploadUrlService s3UploadUrlService, S3ObjectMetadataService s3ObjectMetadataService, S3DownloadUrlService s3DownloadUrlService) {
+                       S3UploadUrlService s3UploadUrlService, S3ObjectMetadataService s3ObjectMetadataService,
+                       S3DownloadUrlService s3DownloadUrlService, S3MultipartUploadService s3MultipartUploadService) {
         this.fileRepository = fileRepository;
         this.folderRepository = folderRepository;
         this.userService = userService;
         this.s3UploadUrlService = s3UploadUrlService;
         this.s3ObjectMetadataService = s3ObjectMetadataService;
         this.s3DownloadUrlService = s3DownloadUrlService;
+        this.s3MultipartUploadService = s3MultipartUploadService;
     }
 
     public FileMetadata create(String name, long sizeBytes, String contentType, UUID folderId, Jwt jwt) {
@@ -60,6 +64,25 @@ public class FileService {
         PresignedPutObjectRequest uploadUrl = s3UploadUrlService.presign(objectKey);
         fileRepository.save(file);
         return new UploadRequestResponse(file.getId(), uploadUrl.url().toString(), uploadUrl.expiration());
+    }
+
+    public MultipartUploadResponse multipartUpload(String name, long sizeBytes, String contentType, UUID folderId, Jwt jwt) {
+        FileMetadata file = newFile(name, sizeBytes, contentType, folderId, jwt);
+        long partSizeBytes = s3MultipartUploadService.partSizeBytes(file.getSizeBytes());
+        String objectKey = "users/" + file.getOwner().getId() + "/objects/" + file.getId();
+        String uploadId = s3MultipartUploadService.initiate(objectKey, file.getContentType());
+        file.prepareMultipartUpload(objectKey, uploadId);
+        try {
+            fileRepository.save(file);
+        } catch (RuntimeException saveError) {
+            try {
+                s3MultipartUploadService.abort(objectKey, uploadId);
+            } catch (RuntimeException abortError) {
+                saveError.addSuppressed(abortError);
+            }
+            throw saveError;
+        }
+        return new MultipartUploadResponse(file.getId(), partSizeBytes);
     }
 
     public void startUpload(UUID fileId, Jwt jwt) {

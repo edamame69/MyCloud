@@ -48,6 +48,9 @@ public class FileMetadata {
     @Column(length = 1024)
     private String s3VersionId;
 
+    @Column(columnDefinition = "text")
+    private String s3UploadId;
+
     @Enumerated(EnumType.STRING)
     private FileStatus status;
 
@@ -114,6 +117,10 @@ public class FileMetadata {
         return s3VersionId;
     }
 
+    public String getS3UploadId() {
+        return s3UploadId;
+    }
+
     public FileStatus getStatus() {
         return status;
     }
@@ -121,6 +128,12 @@ public class FileMetadata {
     public void prepareUpload(String objectKey) {
         this.objectKey = Objects.requireNonNull(objectKey);
         this.status = FileStatus.PENDING;
+    }
+
+    public void prepareMultipartUpload(String objectKey, String uploadId) {
+        Objects.requireNonNull(uploadId);
+        prepareUpload(objectKey);
+        this.s3UploadId = uploadId;
     }
 
     public void toUploading() {
