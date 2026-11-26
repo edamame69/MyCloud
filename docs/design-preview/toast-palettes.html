@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toast · So sánh bảng màu</title>
+<style>
+:root {font:15px/1.5 Inter, system-ui, sans-serif;color:#252323;background:#f4f4f1}
+* {box-sizing:border-box}
+body {margin:0}
+main {width:min(1512px, calc(100% - 48px));margin:auto;padding:28px 0 32px}
+h1,h2,p {margin:0}
+h1 {font-size:clamp(1.65rem,4vw,2.25rem);line-height:1.15;letter-spacing:-.045em}
+h2 {font-size:1.15rem;letter-spacing:-.015em}
+header p {margin-top:5px;color:#555}
+.variants {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:22px}
+.variant {min-width:0}
+.variant-head {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.swatches {display:flex;gap:6px}
+.swatches span {width:19px;height:19px;border:1px solid #25232330;border-radius:5px}
+iframe {display:block;width:100%;height:619px;border:1px solid #25232335;border-radius:12px;background:white}
+a {display:inline-flex;align-items:center;min-height:44px;margin-top:4px;color:inherit;text-underline-offset:3px}
+a:focus-visible {outline:2px solid #234ccb;outline-offset:2px}
+@media(max-width:1135px) {.variants {grid-template-columns:1fr}}
+@media(max-width:600px) {main {width:calc(100% - 24px);padding-top:20px}iframe {height:842px}}
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Hai bảng màu cho Toast</h1><p>Cùng bố cục kho tệp, hai cách phối màu.</p></header>
+  <div class="variants">
+    <section class="variant" aria-labelledby="golden">
+      <div class="variant-head">
+        <h2 id="golden">A · Golden taupe</h2>
+        <div class="swatches" role="img" aria-label="D4AF37, BDB76B, FDFBD4, CE8946"><span style="background:#D4AF37"></span><span style="background:#BDB76B"></span><span style="background:#FDFBD4"></span><span style="background:#CE8946"></span></div>
+      </div>
+      <iframe title="Dashboard Toast, Golden taupe" src="toast-dashboard.html?palette=golden&amp;embed=1"></iframe>
+      <a href="toast-dashboard.html?palette=golden">Mở Golden taupe toàn màn hình</a>
+    </section>
+    <section class="variant" aria-labelledby="stormy">
+      <div class="variant-head">
+        <h2 id="stormy">B · Stormy morning</h2>
+        <div class="swatches" role="img" aria-label="6A89A7, BDDDFC, 88BDF2, 384959"><span style="background:#6A89A7"></span><span style="background:#BDDDFC"></span><span style="background:#88BDF2"></span><span style="background:#384959"></span></div>
+      </div>
+      <iframe title="Dashboard Toast, Stormy morning" src="toast-dashboard.html?palette=stormy&amp;embed=1"></iframe>
+      <a href="toast-dashboard.html?palette=stormy">Mở Stormy morning toàn màn hình</a>
+    </section>
+  </div>
+</main>
+</body>
+</html>

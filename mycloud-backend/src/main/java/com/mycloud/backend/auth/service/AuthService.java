@@ -33,12 +33,18 @@ public class AuthService {
     }
 
     public LoginResponse login(String email, String password) {
+        String token = issueBrowserToken(email, password);
+        return new LoginResponse("Đăng nhập thành công", token, "Bearer", JwtService.LIFETIME_SECONDS);
+    }
+
+    public String issueBrowserToken(String email, String password) {
         User user = userRepository.findByEmailIgnoreCase(email)
                 .orElseThrow(InvalidCredentialsException::new);
         if (!passwordEncoder.matches(password, user.getPasswordHash())) {
             throw new InvalidCredentialsException();
         }
         String token = jwtService.createToken(user.getId());
-        return new LoginResponse("Đăng nhập thành công", token, "Bearer", JwtService.LIFETIME_SECONDS);
+        return token;
+
     }
 }

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toast · Bản nháp thương hiệu</title>
+<style>
+:root {
+  --cream: #fff4df;
+  --crust: #2f0f03;
+  --action: #234ccb;
+  --on-action: #fff;
+  font: 16px/1.5 Inter, system-ui, sans-serif;
+  color: var(--crust);
+  background: var(--cream);
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { max-width: 52rem; margin: auto; padding: clamp(2rem, 7vw, 5rem) 1.25rem; }
+h1, h2, p { margin: 0; }
+h1 { font-size: clamp(3.5rem, 13vw, 7rem); line-height: 1; letter-spacing: -.085em; }
+h2 { font-size: 1.125rem; letter-spacing: -.025em; }
+.brand { display: flex; align-items: center; gap: clamp(1rem, 4vw, 2rem); }
+.brand-art { position: relative; inline-size: 4.5rem; block-size: 4.5rem; flex: none; }
+.slice { position: absolute; width: 2.5rem; height: 3rem; border: .18rem solid var(--crust); border-radius: 1.2rem 1.05rem .46rem .46rem; }
+.slice.back { background: var(--crust); transform: rotate(-13deg); left: .33rem; top: .78rem; }
+.slice.front { background: var(--cream); transform: rotate(10deg); left: 1.65rem; top: 1.03rem; }
+.slice.front::before { content: ""; position: absolute; left: .5rem; top: 1rem; width: .86rem; height: .17rem; border-radius: .2rem; background: var(--crust); }
+.slice.front::after { content: ""; position: absolute; left: .5rem; top: 1.5rem; width: 1.1rem; height: .17rem; border-radius: .2rem; background: var(--crust); }
+.palette { display: grid; gap: 1rem; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 1.5rem 0; }
+.swatch { min-height: 7rem; padding: 1rem; border-radius: .9rem; display: grid; align-content: end; border: 1px solid color-mix(in srgb, currentColor 25%, transparent); }
+.swatch.crust { background: var(--crust); color: var(--cream); }
+.swatch.blue { background: var(--action); color: var(--on-action); }
+code { font-size: .85rem; }
+.example { margin-top: 2.75rem; }
+.frame { margin-top: .75rem; border: 1px solid color-mix(in srgb, var(--crust) 24%, transparent); border-radius: 1rem; padding: clamp(1rem, 4vw, 1.75rem); }
+.head, .row { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.row { padding-top: .85rem; margin-top: .85rem; border-top: 1px solid color-mix(in srgb, var(--crust) 24%, transparent); }
+.action { display: inline-flex; align-items: center; min-height: 44px; padding: .5rem .9rem; background: var(--action); color: var(--on-action); border-radius: .6rem; font-weight: 700; white-space: nowrap; }
+small { font-size: .82rem; }
+@media (max-width: 480px) {
+  .palette { grid-template-columns: 1fr; gap: .6rem; }
+  .swatch { min-height: 4.5rem; }
+  .example { margin-top: 1.75rem; }
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="brand">
+      <span class="brand-art" aria-hidden="true"><span class="slice back"></span><span class="slice front"></span></span>
+      <h1>Toast</h1>
+    </div>
+    <p>Bản nháp thương hiệu cho kho tệp cá nhân</p>
+  </header>
+
+  <section aria-label="Bảng màu" class="palette">
+    <div class="swatch"><strong>Kem ruột bánh</strong><code>#FFF4DF</code></div>
+    <div class="swatch crust"><strong>Nâu vỏ bánh</strong><code>#2F0F03</code></div>
+    <div class="swatch blue"><strong>Xanh cobalt</strong><code>#234CCB</code></div>
+  </section>
+
+  <section class="example" aria-labelledby="example-title">
+    <h2 id="example-title">Màu trong giao diện</h2>
+    <div class="frame">
+      <div class="head"><strong>Tệp của tôi</strong><span class="action">Tải tệp lên</span></div>
+      <div class="row"><span>Ghi chú học tập.pdf</span><small>PDF</small></div>
+      <div class="row"><span>Ảnh chuyến đi</span><small>Thư mục</small></div>
+    </div>
+  </section>
+</main>
+</body>
+</html>

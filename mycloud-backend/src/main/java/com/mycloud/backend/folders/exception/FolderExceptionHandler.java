@@ -9,8 +9,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @RestControllerAdvice
 public class FolderExceptionHandler {
 
-    @ExceptionHandler(FolderParentNotFoundException.class)
-    public ResponseEntity<FolderErrorResponse> handleParentNotFound(FolderParentNotFoundException exception) {
+    @ExceptionHandler({FolderParentNotFoundException.class, FolderNotFoundException.class})
+    public ResponseEntity<FolderErrorResponse> handleFolderNotFound(RuntimeException exception) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(new FolderErrorResponse(exception.getMessage()));
     }

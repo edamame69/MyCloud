@@ -1,11 +1,13 @@
 package com.mycloud.backend.folders.controller;
 
 import com.jayway.jsonpath.JsonPath;
+import com.mycloud.backend.auth.config.SecurityConfig;
 import com.mycloud.backend.auth.service.JwtService;
 import com.mycloud.backend.users.entity.User;
 import com.mycloud.backend.users.repository.UserRepository;
 import com.mycloud.backend.folders.entity.Folder;
 import com.mycloud.backend.folders.repository.FolderRepository;
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -89,6 +91,36 @@ class FolderControllerTest {
         perform(get("/api/folders").param("parentId", UUID.randomUUID().toString()))
                 .andExpect(status().isNotFound())
                 .andExpect(content().json("{\"message\":\"Thư mục cha không tồn tại\"}"));
+    }
+
+    @Test
+    void returnsBreadcrumbsInRootToLeafOrderForAnEmptyFolder() throws Exception {
+        Folder root = folderRepository.save(new Folder(UUID.randomUUID(), "Đồ án", null, owner));
+        Folder leaf = folderRepository.save(new Folder(UUID.randomUUID(), "Tài liệu", root, owner));
+
+        mockMvc.perform(get("/api/folders/{id}/breadcrumbs", leaf.getId())
+                        .cookie(new Cookie(SecurityConfig.ACCESS_COOKIE, token)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].id").value(root.getId().toString()))
+                .andExpect(jsonPath("$[0].name").value("Đồ án"))
+                .andExpect(jsonPath("$[1].id").value(leaf.getId().toString()))
+                .andExpect(jsonPath("$[1].name").value("Tài liệu"));
+        mockMvc.perform(get("/api/folders/{id}/breadcrumbs", leaf.getId()))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void rejectsMissingAndForeignBreadcrumbs() throws Exception {
+        UUID foreignId = UUID.randomUUID();
+        User foreignOwner = userRepository.save(new User(foreignId, foreignId + "@example.com", "Other", "Owner", "test-hash"));
+        Folder foreignFolder = folderRepository.save(new Folder(UUID.randomUUID(), "Riêng tư", null, foreignOwner));
+
+        perform(get("/api/folders/{id}/breadcrumbs", foreignFolder.getId()))
+                .andExpect(status().isForbidden());
+        perform(get("/api/folders/{id}/breadcrumbs", UUID.randomUUID()))
+                .andExpect(status().isNotFound())
+                .andExpect(content().json("{\"message\":\"Thư mục không tồn tại\"}"));
     }
 
     @Test

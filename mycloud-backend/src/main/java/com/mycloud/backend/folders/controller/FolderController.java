@@ -1,6 +1,7 @@
 package com.mycloud.backend.folders.controller;
 
 import com.mycloud.backend.folders.dto.CreateFolderRequest;
+import com.mycloud.backend.folders.dto.FolderBreadcrumb;
 import com.mycloud.backend.folders.dto.FolderResponse;
 import com.mycloud.backend.folders.entity.Folder;
 import com.mycloud.backend.folders.service.FolderService;
@@ -10,6 +11,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -34,6 +36,11 @@ public class FolderController {
         return folderService.findAll(parentId, jwt).stream()
                 .map(FolderResponse::from)
                 .toList();
+    }
+
+    @GetMapping("/{folderId}/breadcrumbs")
+    public List<FolderBreadcrumb> findBreadcrumbs(@PathVariable UUID folderId, @AuthenticationPrincipal Jwt jwt) {
+        return folderService.findBreadcrumbs(folderId, jwt);
     }
 
     @PostMapping

@@ -3,16 +3,19 @@ package com.mycloud.backend.folders.service;
 import com.mycloud.backend.common.exception.ItemAccessDeniedException;
 import com.mycloud.backend.common.exception.ItemNameConflictException;
 import com.mycloud.backend.files.repository.FileRepository;
+import com.mycloud.backend.folders.dto.FolderBreadcrumb;
 import com.mycloud.backend.folders.entity.Folder;
+import com.mycloud.backend.folders.exception.FolderNotFoundException;
 import com.mycloud.backend.folders.exception.FolderParentNotFoundException;
 import com.mycloud.backend.folders.repository.FolderRepository;
 import com.mycloud.backend.users.entity.User;
 import com.mycloud.backend.users.service.UserService;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
@@ -42,6 +45,24 @@ public class FolderService {
             }
         }
         return folderRepository.findByOwnerAndParent(user, parentFolder);
+    }
+
+    @Transactional(readOnly = true)
+    public List<FolderBreadcrumb> findBreadcrumbs(UUID folderId, Jwt jwt) {
+        UUID userId = UUID.fromString(jwt.getSubject());
+        userService.requireUser(userId);
+        Folder folder = folderRepository.findById(folderId).orElseThrow(FolderNotFoundException::new);
+
+        List<FolderBreadcrumb> breadcrumbs = new ArrayList<>();
+        while (folder != null) {
+            if (!folder.getOwner().getId().equals(userId)) {
+                throw new ItemAccessDeniedException();
+            }
+            breadcrumbs.add(new FolderBreadcrumb(folder.getId(), folder.getName()));
+            folder = folder.getParent();
+        }
+        Collections.reverse(breadcrumbs);
+        return breadcrumbs;
     }
 
     public Folder create(String name, UUID parentId, Jwt jwt) {

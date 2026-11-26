@@ -1,6 +1,7 @@
 package com.mycloud.backend.users.controller;
 
 import com.jayway.jsonpath.JsonPath;
+import com.mycloud.backend.auth.config.SecurityConfig;
 import com.mycloud.backend.auth.service.JwtService;
 import com.mycloud.backend.users.entity.User;
 import com.mycloud.backend.users.repository.UserRepository;
@@ -44,6 +45,30 @@ class UserMeTest {
     }
 
     @Test
+    void registersAndReadsTheProfileThroughBrowserLogin() throws Exception {
+        String email = "minh-" + UUID.randomUUID() + "@example.com";
+        register(email);
+
+        var csrf = mvc.perform(get("/api/auth/web/csrf").secure(true))
+                .andExpect(status().isOk()).andReturn().getResponse();
+        var login = mvc.perform(post("/api/auth/web/login").secure(true)
+                        .cookie(csrf.getCookie("XSRF-TOKEN"))
+                        .header(JsonPath.<String>read(csrf.getContentAsString(), "$.headerName"),
+                                JsonPath.<String>read(csrf.getContentAsString(), "$.token"))
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"email":"%s","password":"zqxjkvbn"}
+                                """.formatted(email)))
+                .andExpect(status().isOk())
+                .andExpect(cookie().exists(SecurityConfig.ACCESS_COOKIE))
+                .andReturn().getResponse();
+
+        mvc.perform(get("/api/users/me").secure(true).cookie(login.getCookie(SecurityConfig.ACCESS_COOKIE)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value(email))
+                .andExpect(jsonPath("$.id").value(repository.findByEmailIgnoreCase(email).orElseThrow().getId().toString()));
+    }
+
+    @Test
     void readsCurrentDatabaseValuesAfterTokenWasIssued() throws Exception {
         String email = "minh-" + UUID.randomUUID() + "@example.com";
         String token = registerAndLogin(email);
@@ -63,12 +88,16 @@ class UserMeTest {
     }
 
     private String registerAndLogin(String email) throws Exception {
-        mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content("""
-                {"email":"%s","firstName":"Minh","lastName":"Lê","password":"zqxjkvbn"}
-                """.formatted(email))).andExpect(status().isCreated());
+        register(email);
         String json = mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content("""
                 {"email":"%s","password":"zqxjkvbn"}
                 """.formatted(email))).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         return JsonPath.read(json, "$.accessToken");
+    }
+
+    private void register(String email) throws Exception {
+        mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content("""
+                {"email":"%s","firstName":"Minh","lastName":"Lê","password":"zqxjkvbn"}
+                """.formatted(email))).andExpect(status().isCreated());
     }
 }
