@@ -2,6 +2,8 @@
 
 **Mốc 22/11/2026. Phase 4 đã hoàn thành. Phase 5 bắt đầu với luồng đăng nhập trên web.**
 
+> Tài liệu này giữ lại checkpoint Phase 5 ngày 22/11. Quyết định roadmap ngày 13/12 đưa Python CLI đồng bộ một chiều lên Phase 5A sau khi xác minh API transfer hiện tại. Xem `PROJECT_CONTEXT.md` trên máy làm việc và [README](../README.md) cho thứ tự ưu tiên mới; đừng coi các bước bên dưới là tiến độ hiện tại.
+
 Mở checkout của checkpoint Phase 4. Nếu làm việc trên máy này, đọc thêm `AGENTS.md`, `PROJECT_CONTEXT.md` và `HANDOFF.md` ở thư mục gốc. Bật lại `$vibe-wise:learn` trong phiên mới để người học tiếp tục dẫn dắt thiết kế và tự viết một phần nhỏ đã thống nhất.
 
 ## Việc đầu tiên

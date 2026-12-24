@@ -2,6 +2,12 @@
 
 MyCloud is a personal cloud storage project built with Java, Spring Boot, PostgreSQL, and Amazon S3. Phase 4 delivers upload and download with a private S3 bucket. Phase 5 starts with a minimal Next.js login flow.
 
+## Current roadmap priority
+
+The December 2026 roadmap moves a limited part of the later desktop-sync phase forward. After verifying the current authenticated upload/download flow, build a **Python CLI for one-way local-to-cloud file sync** alongside the remaining minimal web UI work. Start with one file, then directory scanning and safe handling of changed files, then bounded concurrent transfer and reproducible benchmarks. Spring Boot remains the backend; the Python CLI is a client. Automatic background watching and two-way sync stay in the later desktop phase. This portfolio track does not block the web MVP or require Kafka, a second backend, or an MCP server.
+
+See the detailed Phase 5A and Phase 9 scopes in the local `PROJECT_CONTEXT.md`. The roadmap describes planned work, not completed features.
+
 ## Implemented
 
 - Register and log in with Argon2id password hashing and signed JWT access tokens. `GET /api/users/me` returns the authenticated profile.
@@ -42,6 +48,6 @@ Once the app starts, call `GET http://localhost:8080/api/health`. Register with 
 
 ## Continue development
 
-- Start with the [Phase 5 handoff](docs/phase-5-handoff.md) for the current checkpoint and the first frontend task.
+- Use the Phase 5A roadmap above when prioritizing the Python client. The [Phase 5 handoff](docs/phase-5-handoff.md) records the earlier frontend checkpoint and API contract.
 - Review Phase 4 with the [active recall questions](docs/phase-4-active-recall.md).
 - Phase 6 covers HTTPS deployment and a separate recruiter demo environment.
