@@ -8,6 +8,8 @@ const config: NextConfig = {
     const paths = [
       "/api/auth/web/csrf", "/api/auth/web/login", "/api/users/me", "/api/files",
       "/api/folders", "/api/folders/:folderId/breadcrumbs",
+      "/api/files/multipart-upload-request", "/api/files/:fileId/parts/:partNumber/upload-url",
+      "/api/files/:fileId/multipart-complete", "/api/files/:fileId/download",
     ];
     return paths.map((path) => ({
       source: path,

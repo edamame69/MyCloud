@@ -3,6 +3,7 @@ export type ListedFile = {
   name: string;
   updatedAt: string;
   sizeBytes: number;
+  status?: "PENDING" | "UPLOADING" | "READY" | "FAILED" | null;
 };
 
 export type ListedFolder = { id: string; name: string };
@@ -41,5 +42,5 @@ export async function loadFolderItems(folderId: string | null, signal: AbortSign
     foldersResponse.json(),
     breadcrumbsResponse ? breadcrumbsResponse.json() : [],
   ]);
-  return { status: "ready", files, folders, breadcrumbs };
+  return { status: "ready", files: files.filter((file) => !file.status || file.status === "READY"), folders, breadcrumbs };
 }
