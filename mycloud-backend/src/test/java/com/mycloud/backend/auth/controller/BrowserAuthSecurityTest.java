@@ -18,6 +18,8 @@ import com.mycloud.backend.users.entity.User;
 import com.mycloud.backend.users.service.UserService;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
@@ -78,6 +80,24 @@ class BrowserAuthSecurityTest {
     }
 
     @Test
+    void usesCookieForDownloadWithoutCachingItsSignedUrl() throws Exception {
+        UUID ownerId = UUID.randomUUID();
+        UUID fileId = UUID.randomUUID();
+        String token = new JwtService(encoder, Clock.systemUTC()).createToken(ownerId);
+        String url = "https://s3.example.test/document.txt";
+        when(fileService.requestDownload(eq(fileId), argThat(jwt -> ownerId.toString().equals(jwt.getSubject()))))
+                .thenReturn(url);
+
+        String path = "/api/files/" + fileId + "/download";
+        mvc.perform(get(path)).andExpect(status().isUnauthorized());
+        mvc.perform(get(path).cookie(new Cookie(SecurityConfig.ACCESS_COOKIE, token)))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.downloadUrl").value(url));
+        mvc.perform(get(path).header("Authorization", "Bearer " + token)).andExpect(status().isOk());
+    }
+
+    @Test
     void requiresCsrfForCookieFolderCreationButAcceptsBearerWithoutIt() throws Exception {
         UUID id = UUID.randomUUID();
         String token = new JwtService(encoder, Clock.systemUTC()).createToken(id);
@@ -95,6 +115,22 @@ class BrowserAuthSecurityTest {
                 .andExpect(jsonPath("$.id").value(folder.getId().toString()));
         mvc.perform(folderCreate().cookie(accessCookie).header("Authorization", "Bearer " + token))
                 .andExpect(status().isCreated());
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "/api/files/multipart-upload-request, 201",
+            "/api/files/00000000-0000-0000-0000-000000000001/parts/1/upload-url, 200",
+            "/api/files/00000000-0000-0000-0000-000000000001/multipart-complete, 204"
+    })
+    void allowsCookieMultipartWritesOnlyWithCsrf(String path, int expectedStatus) throws Exception {
+        String token = new JwtService(encoder, Clock.systemUTC()).createToken(UUID.randomUUID());
+        var accessCookie = new Cookie(SecurityConfig.ACCESS_COOKIE, token);
+        mvc.perform(multipartPost(path)).andExpect(status().isUnauthorized());
+        mvc.perform(multipartPost(path).cookie(accessCookie)).andExpect(status().isForbidden());
+        mvc.perform(withCsrf(multipartPost(path).cookie(accessCookie))).andExpect(status().is(expectedStatus));
+        mvc.perform(multipartPost(path).cookie(accessCookie).header("Authorization", "Bearer " + token))
+                .andExpect(status().is(expectedStatus));
     }
 
     @Test
@@ -151,6 +187,16 @@ class BrowserAuthSecurityTest {
 
     private MockHttpServletRequestBuilder folderCreate() {
         return post("/api/folders").contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Tài liệu\"}");
+    }
+
+    private MockHttpServletRequestBuilder multipartPost(String path) {
+        var request = post(path).contentType(MediaType.APPLICATION_JSON);
+        if (path.endsWith("multipart-upload-request")) {
+            request.content("{\"name\":\"a.txt\",\"sizeBytes\":1,\"contentType\":\"text/plain\"}");
+        } else if (path.endsWith("multipart-complete")) {
+            request.content("{\"parts\":[{\"partNumber\":1,\"etag\":\"sample\"}]}");
+        }
+        return request;
     }
 
     private MockHttpServletRequestBuilder withCsrf(MockHttpServletRequestBuilder request) throws Exception {

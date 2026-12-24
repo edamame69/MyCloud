@@ -25,6 +25,10 @@ public class S3ObjectMetadataService {
     }
 
     public Optional<HeadObjectResponse> headObject(String key) {
+        return headObject(key, null);
+    }
+
+    public Optional<HeadObjectResponse> headObject(String key, String versionId) {
         if (bucket.isBlank() || region.isBlank()) {
             throw new UploadVerificationException("MYCLOUD_S3_BUCKET and MYCLOUD_S3_REGION must be configured", null);
         }
@@ -32,7 +36,12 @@ public class S3ObjectMetadataService {
         try (S3Client client = S3Client.builder().region(Region.of(region))
                 .overrideConfiguration(config -> config.apiCallTimeout(Duration.ofSeconds(10)))
                 .build()) {
-            return Optional.of(client.headObject(HeadObjectRequest.builder().bucket(bucket).key(key).build()));
+            HeadObjectRequest request = HeadObjectRequest.builder()
+                    .bucket(bucket)
+                    .key(key)
+                    .versionId(versionId)
+                    .build();
+            return Optional.of(client.headObject(request));
         } catch (S3Exception exception) {
             if (exception.statusCode() == 404) {
                 return Optional.empty();

@@ -4,6 +4,7 @@ import com.mycloud.backend.files.dto.*;
 import com.mycloud.backend.files.entity.FileMetadata;
 import com.mycloud.backend.files.service.FileService;
 import jakarta.validation.Valid;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -51,6 +52,19 @@ public class FileController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
+    @PostMapping("/multipart-upload-request")
+    public ResponseEntity<MultipartUploadResponse> multipartUpload(
+            @Valid @RequestBody CreateFileRequest request, @AuthenticationPrincipal Jwt jwt) {
+        MultipartUploadResponse response = fileService.multipartUpload(request.name(), request.sizeBytes(), request.contentType(), request.folderId(), jwt);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    @PostMapping("/{fileId}/parts/{partNumber}/upload-url")
+    public PartUploadUrlResponse requestPartUploadUrl(@PathVariable UUID fileId, @PathVariable int partNumber,
+                                                      @AuthenticationPrincipal Jwt jwt) {
+        return fileService.requestPartUploadUrl(fileId, partNumber, jwt);
+    }
+
     @PostMapping("/{id}/upload-started")
     public ResponseEntity<Void> startUpload(
             @PathVariable("id") UUID fileId, @AuthenticationPrincipal Jwt jwt) {
@@ -73,11 +87,19 @@ public class FileController {
         return ResponseEntity.noContent().build();
     }
 
+    @PostMapping("/{fileId}/multipart-complete")
+    public ResponseEntity<Void> completeMultipartUpload(@PathVariable UUID fileId,
+                                                        @Valid @RequestBody MultipartCompleteRequest request,
+                                                        @AuthenticationPrincipal Jwt jwt) {
+        fileService.completeMultipartUpload(fileId, request.parts(), jwt);
+        return ResponseEntity.noContent().build();
+    }
+
     @GetMapping("/{id}/download")
     public ResponseEntity<DownloadRequestResponse> requestDownload(
             @PathVariable("id") UUID fileId, @AuthenticationPrincipal Jwt jwt) {
         String downloadUrl = fileService.requestDownload(fileId, jwt);
-        return ResponseEntity.status(HttpStatus.OK).body(new DownloadRequestResponse(downloadUrl));
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new DownloadRequestResponse(downloadUrl));
     }
 
 

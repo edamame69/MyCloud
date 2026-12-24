@@ -7,14 +7,18 @@ import org.springframework.web.server.ResponseStatusException;
 import software.amazon.awssdk.core.exception.SdkException;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.CompleteMultipartUploadRequest;
+import software.amazon.awssdk.services.s3.model.CompletedPart;
 
 import java.time.Duration;
+import java.util.List;
 
 @Service
 public class S3MultipartUploadService {
     private static final long DEFAULT_PART_SIZE_BYTES = 8L * 1024 * 1024;
     private static final long MAX_PART_SIZE_BYTES = 5L * 1024 * 1024 * 1024;
     private static final int MAX_PARTS = 10_000;
+    private static final Duration COMPLETE_TIMEOUT = Duration.ofMinutes(5);
 
     private final String bucket;
     private final String region;
@@ -47,6 +51,20 @@ public class S3MultipartUploadService {
     public void abort(String objectKey, String uploadId) {
         try (S3Client client = createClient()) {
             client.abortMultipartUpload(request -> request.bucket(bucket).key(objectKey).uploadId(uploadId));
+        }
+    }
+
+    public String complete(String objectKey, String uploadId, long sizeBytes, List<CompletedPart> parts) {
+        CompleteMultipartUploadRequest request = CompleteMultipartUploadRequest.builder()
+                .bucket(bucket)
+                .key(objectKey)
+                .uploadId(uploadId)
+                .mpuObjectSize(sizeBytes)
+                .multipartUpload(upload -> upload.parts(parts))
+                .overrideConfiguration(config -> config.apiCallTimeout(COMPLETE_TIMEOUT))
+                .build();
+        try (S3Client client = createClient()) {
+            return client.completeMultipartUpload(request).versionId();
         }
     }
 
