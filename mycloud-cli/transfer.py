@@ -1,81 +1,197 @@
-"""Single-file transfer and its MyCloud upload lifecycle."""
+"""One-way sync. Worker threads handle bytes. The coordinator commits history."""
 
+import base64
+import hashlib
 import mimetypes
-import sys
+import os
+import time
+from collections import Counter
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+from contextlib import closing
+from dataclasses import dataclass, field
+from http.client import HTTPException
 from pathlib import Path
-from urllib.error import HTTPError, URLError
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
+from uuid import UUID
 
-from mycloud_api import request_upload, update_upload_status
+import mycloud_api as api
+from history_db import Baseline, History
+from scanner import scan_directory
+from sync import both_changed, build_folder_map, index_files
+
+DEFAULT_DB = Path.home() / ".mycloud" / "history.sqlite3"
 
 
-class UploadError(Exception):
-    def __init__(self, message, uncertain=False):
-        super().__init__(message)
-        self.uncertain = uncertain
+@dataclass
+class Report:
+    counts: Counter = field(default_factory=Counter)
+    conflicts: list[str] = field(default_factory=list)
+    errors: list[str] = field(default_factory=list)
+    unverified: list[str] = field(default_factory=list)
+    bytes_uploaded: int = 0
+
+    def display(self):
+        print(f"Đã tải {self.counts['uploaded']} tệp ({self.bytes_uploaded:,} byte), "
+              f"trùng nội dung {self.counts['same']}, chỉ MyCloud thay đổi {self.counts['remote']}.")
+        for label, details in [("Thiếu SHA-256, đã bỏ qua", self.unverified),
+                               ("Xung đột", self.conflicts), ("Lỗi", self.errors)]:
+            if details:
+                print(f"{label} ({len(details)})")
+                for item in sorted(details):
+                    print(f"  - {item}")
 
 
-def upload_file(upload_url: str, path: Path, content_type: str) -> int:
+@dataclass(frozen=True)
+class Result:
+    status: str
+    mark: Baseline | None = None
+    size: int = 0
+
+
+def upload_file(url: str, stream, size: int, content_type: str, sha: str):
+    stream.seek(0)
+    checksum = base64.b64encode(bytes.fromhex(sha)).decode("ascii")
+    request = Request(url, method="PUT", data=stream, headers={
+        "Content-Type": content_type,
+        "Content-Length": str(size),
+        "x-amz-checksum-sha256": checksum,
+    })
     try:
-        file_data = path.read_bytes()
-    except OSError:
-        raise UploadError("Không thể đọc tệp. Vui lòng kiểm tra lại đường dẫn và quyền truy cập.") from None
-
-    try:
-        request = Request(
-            upload_url,
-            data=file_data,
-            headers={"Content-Type": content_type},
-            method="PUT",
-        )
         with urlopen(request, timeout=30) as response:
-            status_code = response.status
+            if response.status != 200:
+                raise api.SyncError(f"Kho lưu trữ trả về HTTP {response.status}.", response.status)
     except HTTPError as error:
-        status_code = error.code
         error.close()
-        if status_code == 403:
-            raise UploadError("URL tải lên đã hết hạn hoặc quyền tải lên bị từ chối (HTTP 403).") from None
-        raise UploadError(
-            f"Không thể tải tệp lên S3 (HTTP {status_code}).",
-            uncertain=status_code == 408 or status_code >= 500,
-        ) from None
-    except (URLError, TimeoutError, ConnectionError):
-        raise UploadError("Không thể kết nối đến S3 hoặc quá thời gian tải lên.", uncertain=True) from None
+        if error.code == 403:
+            # A signed URL may expire before PUT. Ask MyCloud for a fresh plan.
+            raise api.SyncError("URL tải tệp đã hết hạn hoặc bị từ chối (HTTP 403).", 503) from None
+        raise api.SyncError(f"Kho lưu trữ trả về HTTP {error.code}.", error.code) from None
+    except (OSError, HTTPException):
+        raise api.SyncError("Mất kết nối khi gửi tệp.", 503) from None
     except ValueError:
-        raise UploadError("URL tải lên không hợp lệ.") from None
-
-    if status_code != 200:
-        raise UploadError(f"Phản hồi tải lên không hợp lệ (HTTP {status_code}).", uncertain=True)
-    return status_code
+        raise api.SyncError("URL tải lên không hợp lệ.") from None
 
 
-def transfer_file(access_token: str, path: Path, file_size: int, folder_id: str | None) -> None:
-    file_name = path.name
-    content_type, _ = mimetypes.guess_type(file_name)
-    if content_type is None:
-        content_type = "application/octet-stream"
-
-    upload_response = request_upload(access_token, file_name, file_size, content_type, folder_id)
-    print("Đã nhận URL tải lên từ MyCloud.")
-    file_id = upload_response["fileId"]
-    update_upload_status(access_token, file_id, "upload-started")
-    try:
-        upload_file(upload_response["uploadUrl"], path, content_type)
-    except UploadError as error:
-        if not error.uncertain:
-            try:
-                update_upload_status(access_token, file_id, "upload-failed")
-            except SystemExit as state_error:
-                print(state_error, file=sys.stderr)
-            raise SystemExit(str(error)) from None
-
-        # A lost PUT response can mean S3 stored the object successfully.
-        print("Chưa nhận được xác nhận từ S3. Đang kiểm tra với MyCloud.")
+def send_file(token, stream, payload, sha, size, content_type):
+    """Re-prepare after a failed PUT. Retry completion alone after a lost acknowledgement."""
+    completion = None
+    for attempt in range(3):
         try:
-            update_upload_status(access_token, file_id, "complete")
-        except SystemExit as state_error:
-            raise SystemExit(f"{error}\nChưa thể xác nhận kết quả tải tệp. {state_error}") from None
-    else:
-        update_upload_status(access_token, file_id, "complete")
+            if completion is None:
+                plan = api.sync_request(token, "/files/sync-request", payload)
+                file_id = str(UUID(plan["fileId"]))
+                if plan["unchanged"] is True:
+                    return Result("same", Baseline(file_id, sha))
+                attempt_id = str(UUID(plan["attemptId"]))
+                upload_file(plan["uploadUrl"], stream, size, content_type, sha)
+                completion = f"/files/{file_id}/sync-complete/{attempt_id}"
+            if api.sync_request(token, completion) is not None:
+                raise api.SyncError("MyCloud chưa xác nhận tải thành công.")
+            return Result("uploaded", Baseline(file_id, sha), size)
+        except api.SyncError as error:
+            if error.status == 409:
+                return Result("conflict")
+            if attempt == 2 or not error.transient:
+                raise
+            time.sleep(0.2 * 2 ** attempt)
+        except (KeyError, TypeError, ValueError, AttributeError):
+            raise api.SyncError("Kế hoạch tải tệp không hợp lệ.") from None
 
-    print(f"Tải tệp thành công: {file_name}")
+
+def sync_one(token, path, folder_id, remote, previous, client_id):
+    if remote and (not remote.get("id") or not remote.get("status")):
+        raise api.SyncError("Thiếu mã tệp hoặc trạng thái từ MyCloud.")
+    if remote and remote["status"] == "READY" and not remote.get("sha256"):
+        return Result("unverified")
+    with path.open("rb") as stream:
+        size = os.fstat(stream.fileno()).st_size
+        sha = hashlib.file_digest(stream, "sha256").hexdigest()
+        previous_id = previous_sha = None
+        if remote and remote["status"] == "READY":
+            cloud = remote["sha256"]
+            if sha == cloud:
+                current = Baseline(remote["id"], sha)
+                return Result("same", current if current != previous else None)
+            if previous is None or previous.file_id != remote["id"]:
+                return Result("conflict")
+            if both_changed(previous.sha256, sha, cloud):
+                return Result("conflict")
+            if cloud != previous.sha256:
+                return Result("remote")
+            previous_id, previous_sha = previous
+        elif remote and remote["status"] != "UPLOADING":
+            return Result("conflict")
+
+        mime = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
+        payload = {
+            "file": {"name": path.name, "sizeBytes": size, "contentType": mime, "folderId": folder_id},
+            "sha256": sha, "clientId": client_id, "previousFileId": previous_id, "previousSha256": previous_sha,
+        }
+        return send_file(token, stream, payload, sha, size, mime)
+
+
+def sync_files(root, token, folder_map, files, history, workers):
+    if not 1 <= workers <= 32:
+        raise ValueError("Số luồng phải từ 1 đến 32.")
+    index = index_files(token, folder_map, files)
+    report = Report()
+    queue = iter(files)
+    pending = {}
+    expired = False
+
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        while True:
+            while len(pending) < workers and not expired:
+                relative = next(queue, None)
+                if relative is None:
+                    break
+                path = root / relative
+                folder_id = folder_map[relative.parent]
+                remote = index[folder_id].get(path.name)
+                previous = history.lookup(path, folder_id)
+                job = pool.submit(sync_one, token, path, folder_id, remote, previous, history.client_id)
+                pending[job] = (relative, folder_id)
+            if not pending:
+                break
+
+            finished, _ = wait(pending, return_when=FIRST_COMPLETED)
+            for job in finished:
+                relative, folder_id = pending.pop(job)
+                try:
+                    result = job.result()
+                except (api.SyncError, OSError) as error:
+                    report.errors.append(f"{relative} — {error}")
+                    if isinstance(error, api.SyncError) and error.status == 401:
+                        expired = True
+                    continue
+                if result.mark:
+                    history.record(root / relative, folder_id, result.mark)
+                report.counts[result.status] += 1
+                report.bytes_uploaded += result.size
+                if result.status == "conflict":
+                    report.conflicts.append(str(relative))
+                elif result.status == "unverified":
+                    report.unverified.append(str(relative))
+    if expired:
+        report.errors.append("Phiên đã hết hiệu lực. Đăng nhập và chạy lại để quét từ đầu.")
+    return report
+
+
+def transfer_directory(root, access_token, destination_id, workers=4, database=DEFAULT_DB):
+    directories, files = scan_directory(root)
+    folder_map = build_folder_map(root, directories, access_token, destination_id)
+    return transfer(access_token, root, folder_map, files, workers, database)
+
+
+def transfer_file(access_token, path, folder_id, database=DEFAULT_DB):
+    return transfer(access_token, path.parent, {Path("."): folder_id}, [Path(path.name)], 1, database)
+
+
+def transfer(token, root, folder_map, files, workers, database):
+    account = api.sync_request(token, "/users/me", method="GET")
+    if not account or not isinstance(account.get("id"), str) or not account["id"].strip():
+        raise api.SyncError("Không thể xác định tài khoản MyCloud.")
+    account_id = account["id"]
+    with closing(History(database, api.API_BASE_URL, account_id)) as history:
+        return sync_files(root, token, folder_map, files, history, workers)

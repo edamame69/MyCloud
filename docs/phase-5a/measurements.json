@@ -1,0 +1,679 @@
+{
+  "python": "3.14.3",
+  "platform": "Darwin",
+  "arch": "arm64",
+  "cpu_count": 8,
+  "files": 200,
+  "bytes_per_file": 65536,
+  "repeats": 3,
+  "storage": "versioned HTTP fixture in memory",
+  "runs": [
+    {
+      "seconds": 0.932708,
+      "cpu_seconds": 0.2911,
+      "peak_rss_mib": 47.95,
+      "files_s": 214.43,
+      "mib_s": 13.402,
+      "calls": {
+        "GET": 23,
+        "POST": 12,
+        "prepare": 200,
+        "PUT": 200,
+        "complete": 200
+      },
+      "mean_ms": {
+        "GET": 1.667,
+        "POST": 2.342,
+        "prepare": 3.584,
+        "PUT": 0.469,
+        "complete": 3.58
+      },
+      "uploaded": 200,
+      "same": 0,
+      "errors": 0,
+      "conflicts": 0,
+      "uploaded_bytes": 13107200,
+      "workers": 2,
+      "repeat": 1,
+      "mode": "initial",
+      "storage": {
+        "PUT": 200,
+        "HEAD": 200
+      },
+      "verified": 200
+    },
+    {
+      "seconds": 0.449134,
+      "cpu_seconds": 0.3785,
+      "peak_rss_mib": 59.53,
+      "files_s": 445.3,
+      "mib_s": 27.831,
+      "calls": {
+        "GET": 23,
+        "POST": 12,
+        "prepare": 200,
+        "PUT": 200,
+        "complete": 200
+      },
+      "mean_ms": {
+        "GET": 1.391,
+        "POST": 1.66,
+        "prepare": 32.848,
+        "PUT": 0.793,
+        "complete": 22.41
+      },
+      "uploaded": 200,
+      "same": 0,
+      "errors": 0,
+      "conflicts": 0,
+      "uploaded_bytes": 13107200,
+      "workers": 32,
+      "repeat": 1,
+      "mode": "initial",
+      "storage": {
+        "PUT": 200,
+        "HEAD": 200
+      },
+      "verified": 200
+    },
+    {
+      "seconds": 0.368488,
+      "cpu_seconds": 0.3566,
+      "peak_rss_mib": 51.78,
+      "files_s": 542.76,
+      "mib_s": 33.922,
+      "calls": {
+        "GET": 23,
+        "POST": 12,
+        "prepare": 200,
+        "PUT": 200,
+        "complete": 200
+      },
+      "mean_ms": {
+        "GET": 1.326,
+        "POST": 1.554,
+        "prepare": 6.516,
+        "PUT": 0.668,
+        "complete": 3.427
+      },
+      "uploaded": 200,
+      "same": 0,
+      "errors": 0,
+      "conflicts": 0,
+      "uploaded_bytes": 13107200,
+      "workers": 8,
+      "repeat": 1,
+      "mode": "initial",
+      "storage": {
+        "PUT": 200,
+        "HEAD": 200
+      },
+      "verified": 200
+    },
+    {
+      "seconds": 1.422085,
+      "cpu_seconds": 0.291,
+      "peak_rss_mib": 47.91,
+      "files_s": 140.64,
+      "mib_s": 8.79,
+      "calls": {
+        "GET": 23,
+        "POST": 12,
+        "prepare": 200,
+        "PUT": 200,
+        "complete": 200
+      },
+      "mean_ms": {
+        "GET": 1.271,
+        "POST": 1.416,
+        "prepare": 2.351,
+        "PUT": 0.46,
+        "complete": 3.061
+      },
+      "uploaded": 200,
+      "same": 0,
+      "errors": 0,
+      "conflicts": 0,
+      "uploaded_bytes": 13107200,
+      "workers": 1,
+      "repeat": 1,
+      "mode": "initial",
+      "storage": {
+        "PUT": 200,
+        "HEAD": 200
+      },
+      "verified": 200
+    },
+    {
+      "seconds": 0.621672,
+      "cpu_seconds": 0.3895,
+      "peak_rss_mib": 54.23,
+      "files_s": 321.71,
+      "mib_s": 20.107,
+      "calls": {
+        "GET": 23,
+        "POST": 12,
+        "prepare": 200,
+        "PUT": 200,
+        "complete": 200
+      },
+      "mean_ms": {
+        "GET": 1.457,
+        "POST": 1.671,
+        "prepare": 28.62,
+        "PUT": 0.996,
+        "complete": 11.794
+      },
+      "uploaded": 200,
+      "same": 0,
+      "errors": 0,
+      "conflicts": 0,
+      "uploaded_bytes": 13107200,
+      "workers": 16,
+      "repeat": 1,
+      "mode": "initial",
+      "storage": {
+        "PUT": 200,
+        "HEAD": 200
+      },
+      "verified": 200
+    },
+    {
+      "seconds": 0.402012,
+      "cpu_seconds": 0.3029,
+      "peak_rss_mib": 49.62,
+      "files_s": 497.5,
+      "mib_s": 31.094,
+      "calls": {
+        "GET": 23,
+        "POST": 12,
+        "prepare": 200,
+        "PUT": 200,
+        "complete": 200
+      },
+      "mean_ms": {
+        "GET": 1.401,
+        "POST": 1.684,
+        "prepare": 2.541,
+        "PUT": 0.513,
+        "complete": 2.65
+      },
+      "uploaded": 200,
+      "same": 0,
+      "errors": 0,
+      "conflicts": 0,
+      "uploaded_bytes": 13107200,
+      "workers": 4,
+      "repeat": 1,
+      "mode": "initial",
+      "storage": {
+        "PUT": 200,
+        "HEAD": 200
+      },
+      "verified": 200
+    },
+    {
+      "seconds": 0.373967,
+      "cpu_seconds": 0.3474,
+      "peak_rss_mib": 54.47,
+      "files_s": 534.81,
+      "mib_s": 33.425,
+      "calls": {
+        "GET": 23,
+        "POST": 12,
+        "prepare": 200,
+        "PUT": 200,
+        "complete": 200
+      },
+      "mean_ms": {
+        "GET": 1.243,
+        "POST": 1.386,
+        "prepare": 16.339,
+        "PUT": 0.63,
+        "complete": 5.878
+      },
+      "uploaded": 200,
+      "same": 0,
+      "errors": 0,
+      "conflicts": 0,
+      "uploaded_bytes": 13107200,
+      "workers": 16,
+      "repeat": 2,
+      "mode": "initial",
+      "storage": {
+        "PUT": 200,
+        "HEAD": 200
+      },
+      "verified": 200
+    },
+    {
+      "seconds": 1.284841,
+      "cpu_seconds": 0.2658,
+      "peak_rss_mib": 47.78,
+      "files_s": 155.66,
+      "mib_s": 9.729,
+      "calls": {
+        "GET": 23,
+        "POST": 12,
+        "prepare": 200,
+        "PUT": 200,
+        "complete": 200
+      },
+      "mean_ms": {
+        "GET": 1.349,
+        "POST": 1.423,
+        "prepare": 2.246,
+        "PUT": 0.438,
+        "complete": 2.563
+      },
+      "uploaded": 200,
+      "same": 0,
+      "errors": 0,
+      "conflicts": 0,
+      "uploaded_bytes": 13107200,
+      "workers": 1,
+      "repeat": 2,
+      "mode": "initial",
+      "storage": {
+        "PUT": 200,
+        "HEAD": 200
+      },
+      "verified": 200
+    },
+    {
+      "seconds": 0.379189,
+      "cpu_seconds": 0.317,
+      "peak_rss_mib": 51.31,
+      "files_s": 527.44,
+      "mib_s": 32.965,
+      "calls": {
+        "GET": 23,
+        "POST": 12,
+        "prepare": 200,
+        "PUT": 200,
+        "complete": 200
+      },
+      "mean_ms": {
+        "GET": 1.416,
+        "POST": 1.825,
+        "prepare": 8.086,
+        "PUT": 0.566,
+        "complete": 2.668
+      },
+      "uploaded": 200,
+      "same": 0,
+      "errors": 0,
+      "conflicts": 0,
+      "uploaded_bytes": 13107200,
+      "workers": 8,
+      "repeat": 2,
+      "mode": "initial",
+      "storage": {
+        "PUT": 200,
+        "HEAD": 200
+      },
+      "verified": 200
+    },
+    {
+      "seconds": 0.384249,
+      "cpu_seconds": 0.2989,
+      "peak_rss_mib": 50.27,
+      "files_s": 520.5,
+      "mib_s": 32.531,
+      "calls": {
+        "GET": 23,
+        "POST": 12,
+        "prepare": 200,
+        "PUT": 200,
+        "complete": 200
+      },
+      "mean_ms": {
+        "GET": 1.192,
+        "POST": 1.319,
+        "prepare": 2.566,
+        "PUT": 0.495,
+        "complete": 2.537
+      },
+      "uploaded": 200,
+      "same": 0,
+      "errors": 0,
+      "conflicts": 0,
+      "uploaded_bytes": 13107200,
+      "workers": 4,
+      "repeat": 2,
+      "mode": "initial",
+      "storage": {
+        "PUT": 200,
+        "HEAD": 200
+      },
+      "verified": 200
+    },
+    {
+      "seconds": 0.529302,
+      "cpu_seconds": 0.3688,
+      "peak_rss_mib": 59.59,
+      "files_s": 377.86,
+      "mib_s": 23.616,
+      "calls": {
+        "GET": 23,
+        "POST": 12,
+        "prepare": 200,
+        "PUT": 200,
+        "complete": 200
+      },
+      "mean_ms": {
+        "GET": 1.158,
+        "POST": 1.297,
+        "prepare": 38.407,
+        "PUT": 0.897,
+        "complete": 27.979
+      },
+      "uploaded": 200,
+      "same": 0,
+      "errors": 0,
+      "conflicts": 0,
+      "uploaded_bytes": 13107200,
+      "workers": 32,
+      "repeat": 2,
+      "mode": "initial",
+      "storage": {
+        "PUT": 200,
+        "HEAD": 200
+      },
+      "verified": 200
+    },
+    {
+      "seconds": 0.648711,
+      "cpu_seconds": 0.2572,
+      "peak_rss_mib": 48.69,
+      "files_s": 308.3,
+      "mib_s": 19.269,
+      "calls": {
+        "GET": 23,
+        "POST": 12,
+        "prepare": 200,
+        "PUT": 200,
+        "complete": 200
+      },
+      "mean_ms": {
+        "GET": 1.434,
+        "POST": 1.691,
+        "prepare": 2.377,
+        "PUT": 0.4,
+        "complete": 2.289
+      },
+      "uploaded": 200,
+      "same": 0,
+      "errors": 0,
+      "conflicts": 0,
+      "uploaded_bytes": 13107200,
+      "workers": 2,
+      "repeat": 2,
+      "mode": "initial",
+      "storage": {
+        "PUT": 200,
+        "HEAD": 200
+      },
+      "verified": 200
+    },
+    {
+      "seconds": 0.637162,
+      "cpu_seconds": 0.2501,
+      "peak_rss_mib": 48.7,
+      "files_s": 313.89,
+      "mib_s": 19.618,
+      "calls": {
+        "GET": 23,
+        "POST": 12,
+        "prepare": 200,
+        "PUT": 200,
+        "complete": 200
+      },
+      "mean_ms": {
+        "GET": 1.461,
+        "POST": 1.731,
+        "prepare": 2.282,
+        "PUT": 0.427,
+        "complete": 2.237
+      },
+      "uploaded": 200,
+      "same": 0,
+      "errors": 0,
+      "conflicts": 0,
+      "uploaded_bytes": 13107200,
+      "workers": 2,
+      "repeat": 3,
+      "mode": "initial",
+      "storage": {
+        "PUT": 200,
+        "HEAD": 200
+      },
+      "verified": 200
+    },
+    {
+      "seconds": 0.43568,
+      "cpu_seconds": 0.3201,
+      "peak_rss_mib": 50.05,
+      "files_s": 459.05,
+      "mib_s": 28.691,
+      "calls": {
+        "GET": 23,
+        "POST": 12,
+        "prepare": 200,
+        "PUT": 200,
+        "complete": 200
+      },
+      "mean_ms": {
+        "GET": 1.871,
+        "POST": 2.054,
+        "prepare": 2.868,
+        "PUT": 0.54,
+        "complete": 2.618
+      },
+      "uploaded": 200,
+      "same": 0,
+      "errors": 0,
+      "conflicts": 0,
+      "uploaded_bytes": 13107200,
+      "workers": 4,
+      "repeat": 3,
+      "mode": "initial",
+      "storage": {
+        "PUT": 200,
+        "HEAD": 200
+      },
+      "verified": 200
+    },
+    {
+      "seconds": 0.063837,
+      "cpu_seconds": 0.0594,
+      "peak_rss_mib": 50.12,
+      "files_s": 3132.96,
+      "mib_s": 0.0,
+      "calls": {
+        "GET": 23
+      },
+      "mean_ms": {
+        "GET": 1.609
+      },
+      "uploaded": 0,
+      "same": 200,
+      "errors": 0,
+      "conflicts": 0,
+      "uploaded_bytes": 0,
+      "workers": 4,
+      "repeat": 3,
+      "mode": "unchanged",
+      "storage": {},
+      "verified": 200
+    },
+    {
+      "seconds": 0.111387,
+      "cpu_seconds": 0.0798,
+      "peak_rss_mib": 51.31,
+      "files_s": 1795.54,
+      "mib_s": 11.222,
+      "calls": {
+        "GET": 23,
+        "prepare": 20,
+        "PUT": 20,
+        "complete": 20
+      },
+      "mean_ms": {
+        "GET": 1.787,
+        "prepare": 4.635,
+        "PUT": 0.648,
+        "complete": 3.439
+      },
+      "uploaded": 20,
+      "same": 180,
+      "errors": 0,
+      "conflicts": 0,
+      "uploaded_bytes": 1310720,
+      "workers": 4,
+      "repeat": 3,
+      "mode": "edited",
+      "storage": {
+        "PUT": 20,
+        "HEAD": 20
+      },
+      "verified": 200
+    },
+    {
+      "seconds": 0.412929,
+      "cpu_seconds": 0.3356,
+      "peak_rss_mib": 59.77,
+      "files_s": 484.35,
+      "mib_s": 30.272,
+      "calls": {
+        "GET": 23,
+        "POST": 12,
+        "prepare": 200,
+        "PUT": 200,
+        "complete": 200
+      },
+      "mean_ms": {
+        "GET": 1.478,
+        "POST": 1.803,
+        "prepare": 30.202,
+        "PUT": 0.654,
+        "complete": 19.382
+      },
+      "uploaded": 200,
+      "same": 0,
+      "errors": 0,
+      "conflicts": 0,
+      "uploaded_bytes": 13107200,
+      "workers": 32,
+      "repeat": 3,
+      "mode": "initial",
+      "storage": {
+        "PUT": 200,
+        "HEAD": 200
+      },
+      "verified": 200
+    },
+    {
+      "seconds": 0.407487,
+      "cpu_seconds": 0.3087,
+      "peak_rss_mib": 51.45,
+      "files_s": 490.81,
+      "mib_s": 30.676,
+      "calls": {
+        "GET": 23,
+        "POST": 12,
+        "prepare": 200,
+        "PUT": 200,
+        "complete": 200
+      },
+      "mean_ms": {
+        "GET": 1.437,
+        "POST": 1.712,
+        "prepare": 9.325,
+        "PUT": 0.523,
+        "complete": 2.582
+      },
+      "uploaded": 200,
+      "same": 0,
+      "errors": 0,
+      "conflicts": 0,
+      "uploaded_bytes": 13107200,
+      "workers": 8,
+      "repeat": 3,
+      "mode": "initial",
+      "storage": {
+        "PUT": 200,
+        "HEAD": 200
+      },
+      "verified": 200
+    },
+    {
+      "seconds": 1.462118,
+      "cpu_seconds": 0.2812,
+      "peak_rss_mib": 49.0,
+      "files_s": 136.79,
+      "mib_s": 8.549,
+      "calls": {
+        "GET": 23,
+        "POST": 12,
+        "prepare": 200,
+        "PUT": 200,
+        "complete": 200
+      },
+      "mean_ms": {
+        "GET": 1.255,
+        "POST": 1.397,
+        "prepare": 2.718,
+        "PUT": 0.511,
+        "complete": 2.923
+      },
+      "uploaded": 200,
+      "same": 0,
+      "errors": 0,
+      "conflicts": 0,
+      "uploaded_bytes": 13107200,
+      "workers": 1,
+      "repeat": 3,
+      "mode": "initial",
+      "storage": {
+        "PUT": 200,
+        "HEAD": 200
+      },
+      "verified": 200
+    },
+    {
+      "seconds": 0.429932,
+      "cpu_seconds": 0.3285,
+      "peak_rss_mib": 55.0,
+      "files_s": 465.19,
+      "mib_s": 29.074,
+      "calls": {
+        "GET": 23,
+        "POST": 12,
+        "prepare": 200,
+        "PUT": 200,
+        "complete": 200
+      },
+      "mean_ms": {
+        "GET": 1.502,
+        "POST": 1.918,
+        "prepare": 19.004,
+        "PUT": 0.613,
+        "complete": 6.611
+      },
+      "uploaded": 200,
+      "same": 0,
+      "errors": 0,
+      "conflicts": 0,
+      "uploaded_bytes": 13107200,
+      "workers": 16,
+      "repeat": 3,
+      "mode": "initial",
+      "storage": {
+        "PUT": 200,
+        "HEAD": 200
+      },
+      "verified": 200
+    }
+  ]
+}

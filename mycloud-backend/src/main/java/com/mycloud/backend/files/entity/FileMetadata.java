@@ -51,6 +51,19 @@ public class FileMetadata {
     @Column(columnDefinition = "text")
     private String s3UploadId;
 
+    // A READY file keeps serving its pinned version while a replacement is staged.
+    @Column(length = 64)
+    private String sha256;
+
+    private UUID syncAttemptId;
+    private UUID pendingClientId;
+
+    @Column(length = 64)
+    private String pendingSha256;
+
+    private Long pendingSizeBytes;
+    private String pendingContentType;
+
     @Enumerated(EnumType.STRING)
     private FileStatus status;
 
@@ -142,6 +155,49 @@ public class FileMetadata {
 
     public void markFailed() {
         this.status = FileStatus.FAILED;
+    }
+
+    public String getSha256() {
+        return sha256;
+    }
+
+    public UUID getSyncAttemptId() {
+        return syncAttemptId;
+    }
+
+    public String getPendingSha256() {
+        return pendingSha256;
+    }
+
+    public Long getPendingSizeBytes() {
+        return pendingSizeBytes;
+    }
+
+    public UUID getPendingClientId() {
+        return pendingClientId;
+    }
+
+    public void stageSync(UUID clientId, String digest, long size, String type) {
+        pendingClientId = clientId;
+        syncAttemptId = UUID.randomUUID();
+        pendingSha256 = digest;
+        pendingSizeBytes = size;
+        pendingContentType = type;
+        if (status == FileStatus.PENDING) {
+            toUploading();
+        }
+    }
+
+    public void commitSync(String versionId) {
+        sha256 = pendingSha256;
+        sizeBytes = pendingSizeBytes;
+        contentType = pendingContentType;
+        pendingClientId = null;
+        pendingSha256 = null;
+        pendingSizeBytes = null;
+        pendingContentType = null;
+        updatedAt = Instant.now();
+        markReady(versionId);
     }
 
     public void markReady(String versionId) {

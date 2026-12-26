@@ -19,7 +19,8 @@ public record FileResponse(
         String contentType,
         UUID folderId,
         FileStatus status,
-        String path
+        String path,
+        String sha256
 ) {
     public static FileResponse from(FileMetadata file) {
         Folder folder = file.getFolder();
@@ -42,7 +43,8 @@ public record FileResponse(
                 file.getContentType(),
                 folderId,
                 file.getStatus(),
-                String.join("/", segments)
+                String.join("/", segments),
+                file.getSha256()
         );
     }
 }

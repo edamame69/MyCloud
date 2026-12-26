@@ -1,29 +1,34 @@
-"""Command-line entry point for uploading a local file to MyCloud."""
+"""Command-line entry point for uploading a local file or directory to MyCloud."""
 
+import argparse
 import getpass
+import sqlite3
 import sys
 from pathlib import Path
 
 from questionary import Choice, select
 
-from mycloud_api import authenticate, list_files, list_folders
-from transfer import transfer_file
+from mycloud_api import SyncError, authenticate, list_files, list_folders
+from transfer import transfer_file, transfer_directory
 
 
-def read_local_path() -> Path:
-    if len(sys.argv) != 2:
-        raise SystemExit(f"Cách dùng: python3 {sys.argv[0]} <đường-dẫn-tệp>")
-
-    path = Path(sys.argv[1])
-    while not path.is_file():
-        if path.is_dir():
-            print("Đường dẫn không hợp lệ")
-        else:
-            print("Đường dẫn không tồn tại")
+def read_local_path(raw: str) -> Path:
+    if not raw.strip():
+        raise SystemExit("Đường dẫn không hợp lệ")
+    path = Path(raw).expanduser().absolute()
+    while (
+        not path.name
+        or path.is_symlink()
+        or path.name.startswith(".")
+        or (not path.is_file() and not path.is_dir())
+    ):
+        print("Đường dẫn không hợp lệ" if path.exists() else "Đường dẫn không tồn tại")
         new_path = input("Nhập lại: ")
+        if new_path.strip() == "":
+            continue
         if new_path == "exit":
             raise SystemExit(0)
-        path = Path(new_path)
+        path = Path(new_path).expanduser().absolute()
     return path
 
 
@@ -77,14 +82,26 @@ def choose_destination(access_token: str) -> str | None:
 
 
 def main():
-    path = read_local_path()
-    file_size = path.stat().st_size
-    print(path.name)
-    print(file_size)
-
-    access_token = login()
-    folder_id = choose_destination(access_token)
-    transfer_file(access_token, path, file_size, folder_id)
+    parser = argparse.ArgumentParser(description="Đồng bộ một tệp hoặc thư mục lên MyCloud.")
+    parser.add_argument("path", help="Đường dẫn trên máy")
+    parser.add_argument("--workers", type=int, default=4, metavar="N",
+                        help="Số tệp tải đồng thời, 1–32 (mặc định 4)")
+    args = parser.parse_args()
+    if not 1 <= args.workers <= 32:
+        parser.error("--workers phải từ 1 đến 32")
+    path = read_local_path(args.path)
+    token = login()
+    folder_id = choose_destination(token)
+    try:
+        if path.is_dir():
+            report = transfer_directory(path, token, folder_id, workers=args.workers)
+        else:
+            report = transfer_file(token, path, folder_id)
+    except (OSError, sqlite3.Error, SyncError) as error:
+        raise SystemExit(str(error)) from None
+    report.display()
+    if report.errors or report.conflicts:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

@@ -139,6 +139,9 @@ public class FileService {
 
     public void failUpload(UUID fileId, Jwt jwt) {
         FileMetadata file = findById(fileId, jwt);
+        if (file.getPendingSha256() != null) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Phiên đồng bộ đang chờ xác minh");
+        }
         if (file.getStatus() == FileStatus.FAILED) {
             return;
         }
@@ -151,6 +154,9 @@ public class FileService {
 
     public void completeUpload(UUID fileId, Jwt jwt) {
         FileMetadata file = findById(fileId, jwt);
+        if (file.getPendingSha256() != null) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Tệp cần được xác minh bằng SHA-256");
+        }
         if (file.getS3UploadId() != null) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Tệp này cần được hoàn tất qua multipart");
         }

@@ -1,0 +1,101 @@
+{
+  "python": "3.14.3",
+  "platform": "Darwin",
+  "arch": "arm64",
+  "cpu_count": 8,
+  "files": 10000,
+  "bytes_per_file": 1024,
+  "repeats": 1,
+  "storage": "versioned HTTP fixture in memory",
+  "runs": [
+    {
+      "seconds": 22.994963,
+      "cpu_seconds": 12.6763,
+      "peak_rss_mib": 53.86,
+      "files_s": 434.88,
+      "mib_s": 0.425,
+      "calls": {
+        "GET": 23,
+        "POST": 12,
+        "prepare": 10000,
+        "PUT": 10000,
+        "complete": 10000
+      },
+      "mean_ms": {
+        "GET": 1.602,
+        "POST": 1.824,
+        "prepare": 5.123,
+        "PUT": 0.425,
+        "complete": 2.538
+      },
+      "uploaded": 10000,
+      "same": 0,
+      "errors": 0,
+      "conflicts": 0,
+      "uploaded_bytes": 10240000,
+      "workers": 4,
+      "repeat": 1,
+      "mode": "initial",
+      "storage": {
+        "PUT": 10000,
+        "HEAD": 10000
+      },
+      "verified": 10000
+    },
+    {
+      "seconds": 1.278281,
+      "cpu_seconds": 1.772,
+      "peak_rss_mib": 67.84,
+      "files_s": 7823.01,
+      "mib_s": 0.0,
+      "calls": {
+        "GET": 23
+      },
+      "mean_ms": {
+        "GET": 6.863
+      },
+      "uploaded": 0,
+      "same": 10000,
+      "errors": 0,
+      "conflicts": 0,
+      "uploaded_bytes": 0,
+      "workers": 4,
+      "repeat": 1,
+      "mode": "unchanged",
+      "storage": {},
+      "verified": 10000
+    },
+    {
+      "seconds": 3.376794,
+      "cpu_seconds": 2.3749,
+      "peak_rss_mib": 67.91,
+      "files_s": 2961.39,
+      "mib_s": 0.289,
+      "calls": {
+        "GET": 23,
+        "prepare": 1000,
+        "PUT": 1000,
+        "complete": 1000
+      },
+      "mean_ms": {
+        "GET": 5.388,
+        "prepare": 6.389,
+        "PUT": 0.364,
+        "complete": 2.314
+      },
+      "uploaded": 1000,
+      "same": 9000,
+      "errors": 0,
+      "conflicts": 0,
+      "uploaded_bytes": 1024000,
+      "workers": 4,
+      "repeat": 1,
+      "mode": "edited",
+      "storage": {
+        "PUT": 1000,
+        "HEAD": 1000
+      },
+      "verified": 10000
+    }
+  ]
+}

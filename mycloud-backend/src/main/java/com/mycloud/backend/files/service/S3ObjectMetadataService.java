@@ -29,6 +29,14 @@ public class S3ObjectMetadataService {
     }
 
     public Optional<HeadObjectResponse> headObject(String key, String versionId) {
+        return inspect(key, versionId, null);
+    }
+
+    public Optional<HeadObjectResponse> headWithChecksum(String key) {
+        return inspect(key, null, "ENABLED");
+    }
+
+    private Optional<HeadObjectResponse> inspect(String key, String versionId, String checksumMode) {
         if (bucket.isBlank() || region.isBlank()) {
             throw new UploadVerificationException("MYCLOUD_S3_BUCKET and MYCLOUD_S3_REGION must be configured", null);
         }
@@ -40,6 +48,7 @@ public class S3ObjectMetadataService {
                     .bucket(bucket)
                     .key(key)
                     .versionId(versionId)
+                    .checksumMode(checksumMode)
                     .build();
             return Optional.of(client.headObject(request));
         } catch (S3Exception exception) {

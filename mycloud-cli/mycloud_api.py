@@ -1,7 +1,7 @@
 """Authenticated HTTP calls to the MyCloud backend."""
 
 import json
-from http import HTTPStatus
+from http.client import HTTPException
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
@@ -50,6 +50,8 @@ def get_listing(url: str, access_token: str, missing_folder_message: str) -> lis
     except HTTPError as error:
         status_code = error.code
         error.close()
+        if status_code == 401:
+            raise SystemExit("Phiên đã hết hiệu lực. Đăng nhập lại và chạy lại lệnh.") from None
         if status_code != 404:
             raise SystemExit(f"Đã có lỗi xảy ra (HTTP {status_code})") from None
         raise SystemExit(f"{missing_folder_message} (HTTP {status_code})") from None
@@ -79,74 +81,6 @@ def list_files(access_token: str, folder_id: str | None = None) -> list:
             raise SystemExit("Phản hồi danh sách tệp của MyCloud không hợp lệ.")
     return files
 
-
-def request_upload(
-    access_token: str,
-    file_name: str,
-    file_size: int,
-    content_type: str,
-    folder_id: str | None,
-) -> dict:
-    payload = {
-        "name": file_name,
-        "sizeBytes": file_size,
-        "contentType": content_type,
-        "folderId": folder_id,
-    }
-    request = Request(
-        f"{API_BASE_URL}/files/upload-request",
-        data=json.dumps(payload).encode("utf-8"),
-        headers={
-            "Content-Type": "application/json",
-            "Authorization": f"Bearer {access_token}",
-        },
-        method="POST",
-    )
-    try:
-        with urlopen(request, timeout=5) as response:
-            data = json.load(response)
-    except HTTPError as error:
-        status_code = error.code
-        error.close()
-        if status_code == 500:
-            raise SystemExit(f"Không thể tạo url tải lên (HTTP {status_code})")
-        if status_code == 401:
-            raise SystemExit(f"Phiên đăng nhập hiện tại đã hết (HTTP {status_code})")
-        if status_code == 409:
-            raise SystemExit(f"Tên tệp bị trùng (HTTP {status_code})")
-        raise SystemExit("Đã có lỗi xảy ra")
-    except (URLError, TimeoutError):
-        raise SystemExit("Không thể kết nối đến MyCloud.") from None
-    except ValueError:
-        raise SystemExit("Kiểu dữ liệu truyền vào không hợp lệ, vui lòng kiểm tra lại ") from None
-    if not isinstance(data, dict):
-        raise SystemExit("Phản hồi không hợp lệ")
-    if not isinstance(data.get("fileId"), str) or data.get("fileId").strip() == "":
-        raise SystemExit("File ID không hợp lệ")
-    if not isinstance(data.get("uploadUrl"), str) or data.get("uploadUrl").strip() == "":
-        raise SystemExit("Upload Url không hợp lệ")
-    return data
-
-
-def update_upload_status(access_token: str, file_id: str, action: str) -> None:
-    request = Request(
-        f"{API_BASE_URL}/files/{file_id}/{action}",
-        headers={"Authorization": f"Bearer {access_token}"},
-        method="POST",
-    )
-    try:
-        with urlopen(request, timeout=15) as response:
-            status_code = response.status
-    except HTTPError as error:
-        status_code = error.code
-        error.close()
-        if status_code == 401:
-            raise SystemExit("Phiên đăng nhập hiện tại đã hết (HTTP 401).") from None
-        raise SystemExit(f"Không thể cập nhật trạng thái tải tệp ({action}, HTTP {status_code}).") from None
-    except (URLError, TimeoutError, ConnectionError):
-        raise SystemExit(f"Không thể kết nối đến MyCloud để cập nhật trạng thái ({action}).") from None
-    if status_code != 204:
-        raise SystemExit(f"Phản hồi cập nhật trạng thái không hợp lệ (HTTP {status_code}).")
 
 def create_folder(access_token: str, name: str, parent_id: str | None):
     request = Request(
@@ -180,3 +114,40 @@ def create_folder(access_token: str, name: str, parent_id: str | None):
     if not isinstance(data.get("name"), str) or data.get("name").strip() == "":
         raise SystemExit("Tên tệp không hợp lệ")
     return data["id"]
+
+
+class SyncError(Exception):
+    def __init__(self, message: str, status: int | None = None):
+        super().__init__(message)
+        self.status = status
+
+    @property
+    def transient(self):
+        return self.status in (408, 429, 500, 502, 503, 504)
+
+
+def sync_request(access_token: str, route: str, payload: dict | None = None, method="POST"):
+    """Call MyCloud only. Signed storage requests must never inherit the bearer."""
+    request = Request(
+        API_BASE_URL + route,
+        headers={"Authorization": f"Bearer {access_token}", "Content-Type": "application/json"},
+        data=json.dumps(payload).encode() if payload is not None else None,
+        method=method,
+    )
+    try:
+        with urlopen(request, timeout=15) as response:
+            if response.status == 204:
+                return None
+            data = json.load(response)
+            if response.status != 200 or not isinstance(data, dict):
+                raise SyncError("Phản hồi MyCloud không hợp lệ.")
+            return data
+    except HTTPError as error:
+        error.close()
+        if error.code == 401:
+            raise SyncError("Phiên đã hết hiệu lực, vui lòng đăng nhập lại.", 401) from None
+        raise SyncError(f"MyCloud trả về HTTP {error.code}.", error.code) from None
+    except (OSError, HTTPException):
+        raise SyncError("Kết nối MyCloud bị gián đoạn.", 503) from None
+    except ValueError:
+        raise SyncError("Phản hồi MyCloud không hợp lệ.") from None

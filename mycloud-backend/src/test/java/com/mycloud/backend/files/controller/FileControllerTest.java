@@ -31,7 +31,11 @@ import software.amazon.awssdk.services.s3.model.HeadObjectResponse;
 import software.amazon.awssdk.services.s3.model.S3Exception;
 import software.amazon.awssdk.services.s3.presigner.model.PresignedUploadPartRequest;
 
+import software.amazon.awssdk.services.s3.presigner.model.PresignedPutObjectRequest;
+
 import java.net.URI;
+import java.util.Base64;
+import java.util.HexFormat;
 import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
@@ -106,6 +110,88 @@ class FileControllerTest {
 
     private ResultActions perform(MockHttpServletRequestBuilder request) throws Exception {
         return mockMvc.perform(request.header("Authorization", "Bearer " + token));
+    }
+
+    private UUID clientId = UUID.randomUUID();
+
+    private ResultActions prepareSync(String digest, String previous) throws Exception {
+        return perform(post("/api/files/sync-request")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"file":{"name":"notes.txt","sizeBytes":5,"contentType":"text/plain"},
+                         "sha256":"%s","clientId":"%s"%s}
+                        """.formatted(digest, clientId, previous)));
+    }
+
+    private ResultActions completeSync(String plan) throws Exception {
+        return perform(post("/api/files/{id}/sync-complete/{attemptId}",
+                (String) JsonPath.read(plan, "$.fileId"), (String) JsonPath.read(plan, "$.attemptId")));
+    }
+
+    private HeadObjectResponse version(String id, String digest) {
+        return HeadObjectResponse.builder().versionId(id).contentLength(5L)
+                .checksumSHA256(Base64.getEncoder().encodeToString(HexFormat.of().parseHex(digest))).build();
+    }
+
+    @Test
+    void preservesVerifiedVersionUntilReplacementMatchesAndRejectsStaleWriter() throws Exception {
+        String first = "a".repeat(64);
+        String second = "b".repeat(64);
+        String plan = prepareSync(first, "").andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String id = JsonPath.read(plan, "$.fileId");
+        metadataProbe.response = version("v1", first);
+        completeSync(plan).andExpect(status().isNoContent());
+        prepareSync(first, "").andExpect(jsonPath("$.unchanged").value(true));
+        String base = ",\"previousFileId\":\"" + id + "\",\"previousSha256\":\"" + first + "\"";
+        String replacement = prepareSync(second, base).andExpect(status().isOk())
+                .andExpect(jsonPath("$.fileId").value(id)).andReturn().getResponse().getContentAsString();
+        completeSync(replacement).andExpect(status().isConflict());
+        perform(post("/api/files/{id}/complete", id)).andExpect(status().isConflict());
+        FileMetadata stored = fileRepository.findById(UUID.fromString(id)).orElseThrow();
+        assertEquals("v1", stored.getS3VersionId());
+        assertEquals(first, stored.getSha256());
+        assertEquals(FileStatus.READY, stored.getStatus());
+        metadataProbe.response = version("v2", second);
+        completeSync(replacement).andExpect(status().isNoContent());
+        entityManager.clear();
+        assertEquals("v2", fileRepository.findById(UUID.fromString(id)).orElseThrow().getS3VersionId());
+        prepareSync("c".repeat(64), base).andExpect(status().isConflict());
+    }
+
+    @Test
+    void restrictsSyncCompletionToOwnerAndValidAttempt() throws Exception {
+        String plan = prepareSync("a".repeat(64), "").andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        String id = JsonPath.read(plan, "$.fileId");
+        perform(post("/api/files/{id}/sync-complete/{attempt}", id, UUID.randomUUID()))
+                .andExpect(status().isConflict());
+        UUID other = UUID.randomUUID();
+        userRepository.save(new User(other, other + "@example.com", "Other", "Owner", "test-hash"));
+        token = jwtService.createToken(other);
+        completeSync(plan).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void onlyOriginalClientCanRestartChangedInterruptedFile() throws Exception {
+        UUID original = clientId;
+        String plan = prepareSync("a".repeat(64), "").andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        String id = JsonPath.read(plan, "$.fileId");
+        clientId = UUID.randomUUID();
+        prepareSync("b".repeat(64), "").andExpect(status().isConflict());
+        clientId = original;
+        String next = prepareSync("b".repeat(64), "").andExpect(jsonPath("$.fileId").value(id))
+                .andReturn().getResponse().getContentAsString();
+        completeSync(plan).andExpect(status().isConflict());
+        metadataProbe.response = version("new", "b".repeat(64));
+        completeSync(next).andExpect(status().isNoContent());
+        completeSync(next).andExpect(status().isNoContent());
+    }
+
+    @Test
+    void validatesDigestBeforeReservingName() throws Exception {
+        prepareSync("bad", "").andExpect(status().isBadRequest());
+        mockMvc.perform(post("/api/files/sync-request")).andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -492,6 +578,11 @@ class FileControllerTest {
         }
 
         @Override
+        public Optional<HeadObjectResponse> headWithChecksum(String key) {
+            return Optional.ofNullable(response);
+        }
+
+        @Override
         public Optional<HeadObjectResponse> headObject(String key, String versionId) {
             requestedVersion = versionId;
             return Optional.ofNullable(response);
@@ -503,6 +594,17 @@ class FileControllerTest {
 
         TestUploadUrlService() {
             super("", "");
+        }
+
+        @Override
+        public PresignedPutObjectRequest presign(String key, String checksum) {
+            URI url = URI.create("https://s3.example.test/" + key);
+            return PresignedPutObjectRequest.builder()
+                    .expiration(PART_URL_EXPIRATION)
+                    .isBrowserExecutable(false)
+                    .signedHeaders(Map.of("x-amz-checksum-sha256", List.of(checksum)))
+                    .httpRequest(SdkHttpRequest.builder().uri(url).method(SdkHttpMethod.PUT).build())
+                    .build();
         }
 
         @Override

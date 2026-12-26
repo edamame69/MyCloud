@@ -29,9 +29,14 @@ public class S3UploadUrlService {
     }
 
     public PresignedPutObjectRequest presign(String key) {
+        return presign(key, null);
+    }
+
+    public PresignedPutObjectRequest presign(String key, String checksum) {
         PutObjectRequest put = PutObjectRequest.builder()
                 .bucket(bucket)
                 .key(key)
+                .checksumSHA256(checksum)
                 .build();
         try (S3Presigner presigner = createPresigner()) {
             return presigner.presignPutObject(PutObjectPresignRequest.builder()
